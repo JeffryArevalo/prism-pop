@@ -26,6 +26,11 @@ function edt(f, w, h) {                    // exact distance transform (Felzensz
     for (let q = 0, j = 0; q < n; q++) { while (z[j + 1] < q) j++; const r = v[j]; d[q] = g(r) + (q - r) * (q - r); } for (let q = 0; q < n; q++) f[off + q * st] = d[q]; };
   for (let x = 0; x < w; x++) one(x, w, h); for (let y = 0; y < h; y++) one(y * w, 1, w); return f;
 }
+function iron(a, w, h, r = 3) {             // three box blurs smooth away the pixel steps of the letters; straight slopes stay as they are
+  const line = new Float32Array(Math.max(w, h)), one = (off, st, n) => { for (let i = 0; i < n; i++) line[i] = a[off + i * st]; let s = 0; for (let i = -r; i <= r; i++) s += line[Math.max(0, i)];
+    for (let i = 0; i < n; i++) { a[off + i * st] = s / (2 * r + 1); s += line[Math.min(n - 1, i + r + 1)] - line[Math.max(0, i - r)]; } };
+  for (let k = 0; k < 3; k++) { for (let y = 0; y < h; y++) one(y * w, 1, w); for (let x = 0; x < w; x++) one(x, w, h); }
+}
 // letters: [{ ch, x, y, size, rot, id }] in picture units (height = 2); the field stores distance and letter number
 async function makeField(name, { font, letters, w, h, px = h / 2 }) {
   if (!window.logoFont) { window.logoFont = 1; const ff = new FontFace('Logo', 'url(data:font/ttf;base64,' + font + ')'); await ff.load(); document.fonts.add(ff); }
@@ -37,7 +42,8 @@ async function makeField(name, { font, letters, w, h, px = h / 2 }) {
     const a = c.getImageData(0, 0, w, h).data, o = new Float64Array(w * h), i = new Float64Array(w * h);
     for (let k = 0; k < w * h; k++) { const v = a[k * 4 + 3] / 255; o[k] = v >= 1 ? 0 : v <= 0 ? 1e12 : Math.max(0, .5 - v) ** 2; i[k] = v <= 0 ? 0 : v >= 1 ? 1e12 : Math.max(0, v - .5) ** 2; }
     edt(o, w, h); edt(i, w, h);
-    for (let k = 0; k < w * h; k++) { const d = (Math.sqrt(o[k]) - Math.sqrt(i[k])) / px; if (d < dist[k]) { dist[k] = d; id[k] = L.id; } }
+    const f = new Float32Array(w * h); for (let k = 0; k < w * h; k++) f[k] = (Math.sqrt(o[k]) - Math.sqrt(i[k])) / px; iron(f, w, h);
+    for (let k = 0; k < w * h; k++) if (f[k] < dist[k]) { dist[k] = f[k]; id[k] = L.id; }
   }
   const data = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = (h - 1 - y) * w + x, t = (y * w + x) * 4; data[t] = dist[s]; data[t + 1] = id[s]; }
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data);

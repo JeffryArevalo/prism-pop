@@ -21,6 +21,11 @@ Run these from the game folder:
 
 Artwork: `art/bake.mjs` draws the pictures (from inside `art/`), `art/pack.py` compresses them into `js/art.js`, `art/icon.py` makes `icon.png` and `share.jpg`. Voice: `audio/voice.py`.
 
+Two things that are easy to break on iPhones:
+
+- **Sharpness.** An iPhone has three screen dots per point, so check pictures at that density. Pictures need about twice the dots they cover, because WebP stores color at half resolution. The board only stays sharp when its cells, margin and position are whole screen dots (`layout()` in `js/board.js`).
+- **Sound.** With the ring switch on silent, an iPhone mutes the game unless the page plays media. `unlock()` in `js/audio.js` does two things for that, and both are needed: one works on the game's own page, the other in a window on another website.
+
 ## Licences
 
 - Fonts Fredoka and Titan One: SIL Open Font License, texts in `fonts/`.

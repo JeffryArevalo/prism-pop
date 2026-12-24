@@ -108,7 +108,7 @@ vec2 map(vec3 p){
 #endif
   float cl=cloud(p); if(cl<d.x) d=vec2(cl,3.); return d; }
 vec3 nrm(vec3 p){ vec3 n=vec3(0); int z=min(int(uSeed),0); for(int i=z;i<4;i++){ vec3 e=.5773*(2.*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.); n+=e*map(p+e*.0026).x; } return normalize(n); }
-float shadow(vec3 p, vec3 l){ float r=1.,t=.02; for(int i=min(int(uSeed),0);i<44;i++){ float h=map(p+l*t).x; r=min(r,11.*h/t); t+=clamp(h,.012,.10); if(r<.01||t>1.5) break; } return clamp(r,0.,1.); }
+float shadow(vec3 p, vec3 l){ float j=h22(gl_FragCoord.xy+uOff+uSeed*17.3).x, r=1.,t=.012+.012*j; for(int i=min(int(uSeed),0);i<64;i++){ float h=map(p+l*t).x; r=min(r,11.*h/t); t+=clamp(h,.012,.10)*mix(.55,1.,j); if(r<.01||t>1.5) break; } return clamp(r,0.,1.); }   // j: uneven steps, so no lines show
 float ao(vec3 p, vec3 n){ float a=0.,k=1.; for(int i=1+min(int(uSeed),0);i<6;i++){ float h=.028*float(i); a+=(h-map(p+n*h).x)*k; k*=.72; } return clamp(1.-3.4*a,0.,1.); }
 
 vec3 albedo(vec3 p, vec3 n, float m, out vec3 e, out float gl){ e=vec3(0); gl=0.; vec2 q=p.xz; float pd=pathD(q), f=fbm(q*5.), f2=noise(q*26.);
@@ -140,7 +140,7 @@ vec3 albedo(vec3 p, vec3 n, float m, out vec3 e, out float gl){ e=vec3(0); gl=0.
 void main(){
   vec2 uv=(gl_FragCoord.xy+uOff+uJit)/uRes; float sx=uv.x*2.-1., sy=(uv.y*2.-1.)*HH;
   vec3 rd=vec3(0,-SP,-CP), U=vec3(0,CP,-SP), ro=vec3(sx,0,0)+U*sy; ro+=-rd*((1.1-ro.y)/SP);
-  float t=0., m=1.; for(int i=min(int(uSeed),0);i<190;i++){ vec2 h=map(ro+rd*t); if(h.x<.0008*(1.+t*.2)){ m=h.y; break; } m=h.y; t+=h.x*.86; if(t>4.) break; }
+  float t=0., m=1., k=.86, was=1.; for(int i=min(int(uSeed),0);i<190;i++){ vec2 h=map(ro+rd*t); m=h.y; if(abs(h.x)<.0004) break; if(h.x*was<0.) k*=.5; was=h.x; t+=h.x*k; if(t>4.) break; }   // overshoots a cliff? back out in ever smaller steps
   vec3 p=ro+rd*t, n=nrm(p), l=normalize(LDIR), e; float gl; vec3 a=albedo(p,n,m,e,gl);
   float nl=dot(n,l), sh=shadow(p+n*.004,l), oc=ao(p,n), soft = m==3.?.55:m>=11.&&m<=15.?.35:.12;
   float w=clamp((nl+soft)/(1.+soft),0.,1.);

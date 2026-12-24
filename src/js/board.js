@@ -41,15 +41,15 @@ const Board = {
   /* ---------- size and frame ---------- */
   layout() {
     if (!this.game) return;
-    const box = $('#boardBox').getBoundingClientRect(), app = $('#app').getBoundingClientRect(), { R, C } = this.game.T;
+    const box = $('#boardBox').getBoundingClientRect(), app = $('#app').getBoundingClientRect(), { R, C } = this.game.T, real = window.devicePixelRatio || 1;
     if (box.width < 40) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, box.width > 700 ? 2 : 2.75);
-    let cell = Math.min((box.width - 14) / (C + .22), (box.height - 10) / (R + .22), 92);
-    this.u = Math.floor(cell * this.dpr); this.cell = cell = this.u / this.dpr;
-    const W = (C + 2 * MARGIN) * cell, H = (R + 2 * MARGIN) * cell;
-    this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
-    this.left = box.left - app.left + (box.width - C * cell) / 2; this.topY = box.top - app.top + (box.height - R * cell) / 2;
-    this.cv.style.left = this.left - MARGIN * cell + 'px'; this.cv.style.top = this.topY - MARGIN * cell + 'px';
+    // One picture dot for every screen dot (iPhones have three per point): cells, margin and position are whole dots, or everything turns soft.
+    this.dpr = Math.min(real, box.width > 700 ? 2 : 3);
+    this.u = Math.floor(Math.min((box.width - 14) / (C + .22), (box.height - 10) / (R + .22), 92) * this.dpr); this.m = Math.round(MARGIN * this.u); this.cell = this.u / this.dpr;
+    const m = this.m / this.dpr, snap = (v, o) => Math.round((v + o) * real) / real - o;
+    this.cv.width = C * this.u + 2 * this.m; this.cv.height = R * this.u + 2 * this.m; this.cv.style.width = this.cv.width / this.dpr + 'px'; this.cv.style.height = this.cv.height / this.dpr + 'px';
+    this.left = snap(box.left - app.left + (box.width - C * this.cell) / 2 - m, app.left) + m; this.topY = snap(box.top - app.top + (box.height - R * this.cell) / 2 - m, app.top) + m;
+    this.cv.style.left = this.left - m + 'px'; this.cv.style.top = this.topY - m + 'px';
     this.tcv.width = Math.round(app.width * this.dpr); this.tcv.height = Math.round(app.height * this.dpr);
     sheet.clear(); this.words = new Map(); this.frame = this.drawFrame(); this.topDirty = true;
   },
@@ -83,7 +83,7 @@ const Board = {
   },
   drawFrame() {
     const c = document.createElement('canvas'), { u } = this, { R, C, live, exit } = this.game.T; c.width = this.cv.width; c.height = this.cv.height;
-    const g = c.getContext('2d'); g.translate(MARGIN * u, MARGIN * u);
+    const g = c.getContext('2d'); g.translate(this.m, this.m);
     const rim = this.rim = this.outline(.17, .26), line = this.outline(.105, .26), floor = this.outline(.06, .26); this.clip = this.outline(.055, .26);
     g.save(); g.shadowColor = 'rgba(16,4,50,.55)'; g.shadowBlur = u * .5; g.shadowOffsetY = u * .16; g.fillStyle = '#3b2392'; g.fill(rim); g.restore();
     let k = g.createLinearGradient(0, -u * .2, 0, R * u); k.addColorStop(0, '#ffffff'); k.addColorStop(.35, '#d9ccff'); k.addColorStop(1, '#9d84ee'); g.fillStyle = k; g.fill(rim);
@@ -109,8 +109,8 @@ const Board = {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.cv.width, this.cv.height);
     let sx = 0, sy = 0, sr = 0;
     if (this.shake > .002) { const m = this.shake * u * (calm ? .15 : 1); sx = Math.sin(now * .071) * m; sy = Math.cos(now * .083) * m; sr = calm ? 0 : Math.sin(now * .061) * this.shake * .02; this.shake *= Math.exp(-dt / 105); }
-    g.translate(this.cv.width / 2 + sx, this.cv.height / 2 + sy); g.rotate(sr); g.translate(-this.cv.width / 2 + MARGIN * u, -this.cv.height / 2 + MARGIN * u);
-    g.drawImage(this.frame, -MARGIN * u, -MARGIN * u);
+    g.translate(this.cv.width / 2 + sx, this.cv.height / 2 + sy); g.rotate(sr); g.translate(-this.cv.width / 2 + this.m, -this.cv.height / 2 + this.m);
+    g.drawImage(this.frame, -this.m, -this.m);
 
     for (const i of G.T.live) {
       const x = (i % C) * u, y = Math.floor(i / C) * u;
@@ -132,8 +132,8 @@ const Board = {
     for (const i of G.T.live) {
       const x = (i % C + .5) * u, y = (Math.floor(i / C) + .5) * u, b = this.block[i];
       if (b === GLOOM) this.drawGloom(g, i, x, y, now);
-      else if (b) { const s = Math.round(u * 1.06); g.drawImage(sprite('geode' + b, s), x - s / 2, y - s / 2); }
-      if (this.chain[i]) { const s = Math.round(u * 1.02); g.drawImage(sprite('chain', s), x - s / 2, y - s / 2); }
+      else if (b) { const s = Math.round(u * 1.06); g.drawImage(sprite('geode' + b, s), Math.round(x - s / 2), Math.round(y - s / 2)); }
+      if (this.chain[i]) { const s = Math.round(u * 1.02); g.drawImage(sprite('chain', s), Math.round(x - s / 2), Math.round(y - s / 2)); }
     }
     for (const a of high) this.drawGem(g, a, now);
     if (this.dim > .01) this.drawDim(g);
@@ -149,7 +149,7 @@ const Board = {
     g.globalAlpha = .18; g.fillStyle = color; g.fill(); g.globalAlpha = 1;
   },
   drawDim(g) {                          // darkens everything but the lit cells (tutorial, Prism Orb)
-    const { u } = this, m = MARGIN * u; g.save(); g.clip(this.rim); g.fillStyle = `rgba(10,3,38,${this.dim})`; const p = new Path2D(); p.rect(-m, -m, this.cv.width, this.cv.height);
+    const { u, m } = this; g.save(); g.clip(this.rim); g.fillStyle = `rgba(10,3,38,${this.dim})`; const p = new Path2D(); p.rect(-m, -m, this.cv.width, this.cv.height);
     if (this.spot) for (const i of this.spot) p.roundRect((i % this.game.T.C) * u + 1, Math.floor(i / this.game.T.C) * u + 1, u - 2, u - 2, u * .2);
     g.fill(p, 'evenodd'); g.restore();
     if (this.lit) for (const a of this.lit) if (this.actors.has(a.id)) this.drawGem(g, a, clock.t);
@@ -172,8 +172,8 @@ const Board = {
       if (a.sp === SP.H) sx *= 1 + .035 * pulse; if (a.sp === SP.V) sy *= 1 + .035 * pulse;
       if (a.sp === SP.BOOM) { const k = a.primed ? 1 + .09 * Math.sin(t * 34) : 1 + .025 * pulse; sx *= k; sy *= k; }
     }
-    const im = sprite(name, px), f = Math.max(a.f, a.primed ? .35 + .35 * Math.sin(now / 38) : 0);
-    if (sx === 1 && sy === 1 && !r) { g.drawImage(im, Math.round(x - px / 2), Math.round(y - px / 2)); if (f > .01) { g.globalAlpha = a.a * f; g.drawImage(sprite('white' + this.solid(a), px), Math.round(x - px / 2), Math.round(y - px / 2)); } }
+    const still = sx === 1 && sy === 1 && !r, im = sprite(name, still ? px : px * 1.4), f = Math.max(a.f, a.primed ? .35 + .35 * Math.sin(now / 38) : 0);   // moving pictures come from a larger copy, so they stay sharp
+    if (still) { g.drawImage(im, Math.round(x - px / 2), Math.round(y - px / 2)); if (f > .01) { g.globalAlpha = a.a * f; g.drawImage(sprite('white' + this.solid(a), px), Math.round(x - px / 2), Math.round(y - px / 2)); } }
     else { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(sx, sy); g.drawImage(im, -px / 2, -px / 2, px, px); if (f > .01) { g.globalAlpha = a.a * f; g.drawImage(sprite('white' + this.solid(a), px), -px / 2, -px / 2, px, px); } g.restore(); }
     g.globalAlpha = 1;
   },
@@ -212,7 +212,7 @@ const Board = {
   kick(v) { this.shake = Math.min(.16, Math.max(this.shake, v)); },
   fly(name, i, gi, delay = 0) {         // something collected travels up to its goal
     const [x, y] = this.xy(i), [x0, y0] = this.toTop(x, y), to = Hud.goalSpot(gi); if (!to) return;
-    const [x1, y1] = this.cssToTop(...to), px = Math.round(this.u * .9), im = sprite(name, px), ms = 520 + Math.hypot(x1 - x0, y1 - y0) * 26, bend = (x0 < x1 ? -1 : 1) * rnd(.6, 1.8), me = this; let last = 0;
+    const [x1, y1] = this.cssToTop(...to), im = sprite(name, this.u * 1.12), ms = 520 + Math.hypot(x1 - x0, y1 - y0) * 26, bend = (x0 < x1 ? -1 : 1) * rnd(.6, 1.8), me = this; let last = 0;
     Hud.expect(gi);
     this.top.effect(ms, (g, k, u) => {
       const e = ease.io(k), x = lerp(x0, x1, e) + Math.sin(e * Math.PI) * bend, y = lerp(y0, y1, e) - Math.sin(k * Math.PI) * .5, s = (k < .15 ? 1 + k * 1.6 : lerp(1.24, .62, (k - .15) / .85)) * u * .9;
@@ -382,7 +382,7 @@ const Board = {
 
   /* ---------- touch, mouse and keyboard ---------- */
   cellAt(ev) {
-    const b = this.cv.getBoundingClientRect(), x = (ev.clientX - b.left) / this.cell - MARGIN, y = (ev.clientY - b.top) / this.cell - MARGIN; this.look.x = x; this.look.y = y;
+    const b = this.cv.getBoundingClientRect(), x = (ev.clientX - b.left) / this.cell - this.m / this.u, y = (ev.clientY - b.top) / this.cell - this.m / this.u; this.look.x = x; this.look.y = y;
     return { x, y, i: this.game ? this.game.at(Math.floor(y), Math.floor(x)) : -1 };
   },
   can(i) { return i >= 0 && this.game.canGrab(i); },

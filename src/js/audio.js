@@ -57,12 +57,18 @@ const Sound = {
   changed() { this.apply(); if (this.wanted()) this.unlock(); else this.sleep(); },
   unlock() {                            // runs on every touch: wakes sound up and keeps it awake
     if (!this.wanted()) return; this.start(); const ac = this.ac; if (!ac) return;
-    if (ac.state !== 'running') try { ac.resume(); } catch (e) {}
-    // iPhones mute web games when the ring switch is on silent, unless the page says it plays media. Older ones need a silent looping clip instead.
-    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} return; }
-    if (!this.el) {
-      try { const el = this.el = document.createElement('audio'); el.setAttribute('playsinline', ''); el.loop = true; el.src = this.silence(); el.play().catch(() => { this.el = null; }); } catch (e) { this.el = null; }
-    } else if (this.el.paused) this.el.play().catch(() => {});
+    // iPhones mute web games when the ring switch is on silent, unless the page plays media. It takes both of these: Safari ignores
+    // the first one in a window inside another website, and only there does the silent looping clip make the difference.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (/^Apple/.test(navigator.vendor || '')) {
+      if (!this.el) { const el = this.el = document.createElement('audio'); el.setAttribute('playsinline', ''); el.loop = true; el.src = this.silence(); }
+      if (this.el.paused) this.el.play().catch(() => {});
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {}); else this.nudge(ac);
+  },
+  nudge(ac) {                           // after a call or a change of app an iPhone can claim to play while its clock stands still: restart it
+    const now = performance.now(), c = this.clock; if (c && c.ac === ac && now - c.at < 700) return;
+    if (c && c.ac === ac && c.t === ac.currentTime) ac.suspend().then(() => ac.resume()).catch(() => {}); this.clock = { ac, at: now, t: ac.currentTime };
   },
   silence() {
     const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -240,7 +246,7 @@ const Sound = {
   },
 };
 if (typeof document !== 'undefined') {
-  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => Sound.unlock(), true);
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => Sound.unlock(), true);
   document.addEventListener('visibilitychange', () => (document.hidden ? Sound.sleep() : Sound.wake()));
   for (const ev of ['pageshow', 'focus']) window.addEventListener(ev, () => Sound.wake());
   setInterval(() => Sound.tick(), 70);

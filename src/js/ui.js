@@ -86,8 +86,8 @@ const Ui = {
   pics: {},
   pic(name) {                           // artwork as an image source; combined pieces are drawn once
     if (ART[name]) return ART[name]; if (this.pics[name]) return this.pics[name];
-    const c = document.createElement('canvas'), S = 168; c.width = c.height = S; const g = c.getContext('2d');
-    if (/^firefly/.test(name)) { const w = S * .62; g.save(); g.translate(S / 2, S * .52); for (const s of [1, -1]) { g.save(); g.scale(s, 1); g.rotate(.16); g.shadowColor = 'rgba(96,64,200,.95)'; g.shadowBlur = 9; g.drawImage(IMG.wing, S * .02, -w * .80, w, w); g.shadowBlur = 3; g.drawImage(IMG.wing, S * .02, -w * .80, w, w); g.restore(); } const q = S * .74; g.drawImage(IMG['gem' + name.slice(7)], -q / 2, -q / 2 + S * .06, q, q); g.restore(); } else g.drawImage(sprite(name, S), 0, 0);
+    const c = document.createElement('canvas'), S = 280; c.width = c.height = S; const g = c.getContext('2d');
+    if (/^firefly/.test(name)) { const w = S * .62; g.save(); g.translate(S / 2, S * .52); for (const s of [1, -1]) { g.save(); g.scale(s, 1); g.rotate(.16); g.shadowColor = 'rgba(96,64,200,.95)'; g.shadowBlur = S * .054; g.drawImage(IMG.wing, S * .02, -w * .80, w, w); g.shadowBlur = S * .018; g.drawImage(IMG.wing, S * .02, -w * .80, w, w); g.restore(); } const q = S * .74; g.drawImage(IMG['gem' + name.slice(7)], -q / 2, -q / 2 + S * .06, q, q); g.restore(); } else g.drawImage(sprite(name, S), 0, 0);
     return this.pics[name] = c.toDataURL();
   },
   show(id) { $('#app').dataset.screen = id; },

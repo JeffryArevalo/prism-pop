@@ -8,7 +8,7 @@ vec2 su(vec2 a, vec2 b, float k){ return vec2(smin(a.x,b.x,k), a.x<b.x?a.y:b.y);
 bool cheer(){ return uPose>.5&&uPose<1.5; } bool worry(){ return uPose>1.5; }
 vec3 headSpace(vec3 p){ p-=vec3(0,.36,0); if(cheer()) p.yz*=rot(-.16); if(worry()) p.yz*=rot(.10); return p; }
 float arm(vec3 p, float s){ vec3 a=vec3(.33*s,-.30,.10), b, c;
-  if(cheer()){ b=vec3(.72*s,-.12,.18); c=vec3(.92*s,.26,.22); } else if(worry()){ b=vec3(.52*s,-.36,.32); c=vec3(.20*s,-.10,.66); } else { b=vec3(.50*s,-.52,.24); c=vec3(.17*s,-.50,.52); }
+  if(cheer()){ b=vec3(.68*s,-.12,.18); c=vec3(.865*s,.26,.22); } else if(worry()){ b=vec3(.52*s,-.36,.32); c=vec3(.20*s,-.10,.66); } else { b=vec3(.50*s,-.52,.24); c=vec3(.17*s,-.50,.52); }
   float d=smin(caps(p,a,b,.105),caps(p,b,c,.092),.05); vec3 q=p-c, u=normalize(c-b), w=normalize(cross(u,vec3(0,0,1)));
   d=smin(d,length(q-u*.05)-.115,.05); d=smin(d,caps(p,c+u*.08,c+u*.20+w*.10*s,.058),.05); d=smin(d,caps(p,c+u*.08,c+u*.20-w*.10*s,.058),.05); return d; }
 vec2 map(vec3 p){
@@ -21,7 +21,7 @@ vec2 map(vec3 p){
   float s=sign(p.x); float limbs=min(arm(p,1.),arm(p,-1.));
   vec3 f=vec3(abs(p.x),p.yz); limbs=min(limbs,smin(ell(f-vec3(.27,-.86,.18),vec3(.20,.13,.26)),ell(f-vec3(.30,-.70,.0),vec3(.20,.22,.24)),.1)); d=su(d,vec2(limbs,3.),.06);
   vec3 t=p-vec3(.80,-.52,-.18); float r=length(t.xy), a=atan(t.y,t.x), sp=9.;                 // curled tail
-  for(int i=0;i<3;i++){ float th=a+PI+2.*PI*float(i); if(th>.0&&th<14.5){ float R=.40-.0265*th; sp=min(sp,length(vec2(r-R,t.z))-(.115-.0062*th)); } }
+  for(int i=0;i<3;i++){ float th=a+PI+2.*PI*float(i); if(th>.0&&th<14.5){ float R=.40-.0265*th; sp=min(sp,length(vec2(r-R,t.z))-(.115-.0062*th)*smoothstep(-.15,.8,th)); } }
   sp=smin(sp,caps(p,vec3(.18,-.74,-.20),vec3(.62,-.86,-.19),.125),.10); d=su(d,vec2(sp*.8,4.),.08);
   vec3 ec=vec3(ax,h.y,h.z)-vec3(.452,.185,.40); d=un(d,vec2(length(ec)-.178,5.));               // eyeballs
   return vec2(d.x*.8,d.y); }

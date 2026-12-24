@@ -1,3 +1,4 @@
 .tmp/
 src/art/out/
 src/audio/out/
+__pycache__/
