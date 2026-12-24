@@ -1,20 +1,13 @@
-// Renders all artwork into out/ as lossless PNG; pack.py then compresses it for the game.
-//   node bake.mjs            everything      node bake.mjs gems,props,pip,logo      node bake.mjs world2,word_shiny
+// Renders Pip, the letters and the lands into out/ as lossless PNG. The gems and everything around them come from Blender: stones.py, props.py.
+//   node bake.mjs            everything      node bake.mjs pip,logo      node bake.mjs world2,word_shiny
 import fs from 'fs'; import { rig } from './rig.mjs';
-import { gemSrc, GEMS, logoSrc, LOGO } from './gem.glsl.mjs'; import { PROPS } from './prop.glsl.mjs'; import { pipSrc } from './pip.glsl.mjs'; import { worldSrc, ASPECT } from './world.glsl.mjs';
-const want = (process.argv[2] || 'gems,props,pip,logo,words,world0,world1,world2,world3,world4').split(','), r = await rig(), out = f => 'out/' + f + '.png', t0 = Date.now();
+import { logoSrc, LOGO } from './gem.glsl.mjs'; import { pipSrc } from './pip.glsl.mjs'; import { worldSrc, ASPECT } from './world.glsl.mjs';
+const want = (process.argv[2] || 'pip,logo,words,world0,world1,world2,world3,world4').split(','), r = await rig(), out = f => 'out/' + f + '.png', t0 = Date.now();
 fs.mkdirSync('out', { recursive: true });
-const G = 384, spp = 16;                 // about twice the size they have on a phone, so they stay sharp
-if (want.includes('gems')) for (let k = 0; k < 6; k++) for (const sp of [0, 3]) { const g = GEMS[k]; await r.render({ src: gemSrc({ kind: k, sp }), w: G, h: G, spp, uniforms: { uZoom: 2.2 / g.size, uCol: g.col, uDeep: g.deep, uHot: g.hot } }, out((sp ? 'boom' : 'gem') + k)); }
-if (want.includes('props')) {
-  const P = { orb: [2.2, {}], arrow: [1.6, {}], wing: [2.0, {}], lantern: [2.45, {}], geode3: [2.06, { uP: 3 }, 'geode'], geode2: [2.06, { uP: 2 }, 'geode'], geode1: [2.06, { uP: 1 }, 'geode'], gloom: [2.2, {}], chain: [2.2, {}], glass1: [2, { uP: 1 }, 'glass'], glass2: [2, { uP: 2 }, 'glass'], star: [2.5, {}], hammer: [2.7, {}], swap: [2.2, {}] };
-  for (const k in P) await r.render({ src: PROPS[P[k][2] || k], w: G, h: G, spp, uniforms: { uZoom: P[k][0], uP: 0, ...P[k][1] } }, out(k));
-}
 if (want.includes('pip')) for (const p of [0, 1, 2]) await r.render({ src: pipSrc, w: 880, h: 880, spp: 9, uniforms: { uZoom: 2.5, uPose: p } }, out('pip' + p));
 if (want.includes('logo')) {
   await r.page.evaluate(([f, L]) => makeField('logo', { font: f, letters: L.letters, w: L.w, h: L.h }), [fs.readFileSync('../fonts/titanone-TitanOne-Regular.ttf').toString('base64'), LOGO]);
   await r.render({ src: logoSrc, w: 1760, h: 1280, spp: 9, field: 'logo' }, out('logo_letters'));
-  await r.render({ src: PROPS.orb, w: 760, h: 760, spp: 9, uniforms: { uZoom: 2.05, uP: 0 } }, out('logo_orb'));
 }
 if (want.some(w => /^word/.test(w))) {           // the announcer's words in the same gem letters as the logo, on a gentle arch
   const src = logoSrc.replace('/uRes.y*2.;', '/400.;').replace('p*s.y*.5+s*.5', 'p*800.+s*.5'), font = fs.readFileSync('../fonts/titanone-TitanOne-Regular.ttf').toString('base64');

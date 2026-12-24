@@ -1,5 +1,5 @@
 """Makes the home screen icon (icon.png), the browser tab icon (icon.b64) and the picture shown when the link is shared (share.jpg).
-   Needs out/ (from bake.mjs) and ../js/art.js (from pack.py)."""
+   Needs out/ (from bake.mjs, stones.py and props.py) and ../js/art.js (from pack.py)."""
 import base64, io, json, math, os
 from PIL import Image, ImageFilter, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'out'); ROOT = os.path.join(HERE, '..', '..')
@@ -22,10 +22,10 @@ def put_on(im, pic, x, y, shadow=.45, blur=14, drop=12):
     if shadow: s = Image.new('RGBA', im.size, (0, 0, 0, 0)); s.paste((24, 4, 80, int(255 * shadow)), (round(x), round(y + drop)), pic.split()[3]); im = Image.alpha_composite(im, s.filter(ImageFilter.GaussianBlur(blur)))
     l = Image.new('RGBA', im.size, (0, 0, 0, 0)); l.paste(pic, (round(x), round(y)), pic); return Image.alpha_composite(im, l)
 def gem(name, size, turn=0): return png(name).convert('RGBA').rotate(turn, Image.BICUBIC, expand=False).resize((size, size), Image.LANCZOS)
-ic = rays(glow((720, 720), (255, 120, 200), (92, 40, 205)), 360, 330); ic = put_on(ic, gem('orb', 560), 80, -40, .35, 20, 16); ic = put_on(ic, pip(820), -50, 96)
+ic = rays(glow((720, 720), (255, 120, 200), (92, 40, 205)), 360, 330); ic = put_on(ic, gem('orb', 580, 105), 70, -46, .35, 20, 16); ic = put_on(ic, pip(820), -50, 96)
 ic = ic.convert('RGB').resize((180, 180), Image.LANCZOS); ic.save(os.path.join(ROOT, 'icon.png'), optimize=True)
 b = io.BytesIO(); ic.resize((64, 64), Image.LANCZOS).save(b, 'PNG', optimize=True); open(os.path.join(HERE, 'icon.b64'), 'w').write('data:image/png;base64,' + base64.b64encode(b.getvalue()).decode())
 W, H = 1200, 630; sh = rays(glow((W, H), (255, 138, 208), (98, 44, 212), .80, .5), 965, 330, 18, 34)
-for name, size, x, y, turn in (('gem0', 150, 40, 420, 14), ('boom2', 140, 190, 480, -10), ('gem4', 130, 330, 455, 8), ('gem3', 120, 470, 500, -14), ('gem5', 135, 590, 470, 12), ('gem1', 110, 20, 60, -16), ('gem3', 90, 1100, 40, 20), ('gem2', 80, 720, 30, -12)): sh = put_on(sh, gem(name, size, turn), x, y)
-lg = logo.resize((690, round(690 * logo.height / logo.width)), Image.LANCZOS); sh = put_on(sh, lg, 60, 60); sh = put_on(sh, pip(480), 725, 130)
+lg = logo.resize((650, round(650 * logo.height / logo.width)), Image.LANCZOS); sh = put_on(sh, lg, 56, 22); sh = put_on(sh, pip(500), 712, 112)
+for name, size, x, y, turn in (('gem0', 138, 34, 470, 12), ('gem1', 122, 158, 492, -8), ('boom2', 136, 264, 476, -10), ('gem3', 122, 390, 494, 10), ('gem4', 134, 494, 474, 8), ('gem5', 134, 602, 480, -12)): sh = put_on(sh, gem(name, size, turn), x, y, .5, 9, 9)
 sh.convert('RGB').save(os.path.join(ROOT, 'share.jpg'), quality=86, optimize=True); print('icon.png, icon.b64, share.jpg')

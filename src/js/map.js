@@ -18,7 +18,7 @@ const MapView = {
     const dots = Array.from({ length: 64 }, (_, k) => { const v = (k + .5) / 64 * .97; return `<circle cx="${((this.path(0, v) + 1) * 50).toFixed(2)}" cy="${(240 * (1 - v)).toFixed(2)}" r=".9"/>`; }).join('');
     const nodes = (from, w) => Array.from({ length: 10 }, (_, j) => this.node(from + j + 1, w, (j + .5) / 10, open)).join('');
     this.lands.innerHTML = `<div class="land sky" data-w="5">${stars}<div class="note"><b>Endless Sky</b><br>${open > LEVELS.length ? 'New levels, forever' : 'Finish all five lands to come up here'}</div><div class="strip"><svg viewBox="0 0 100 240" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;stroke:none;fill:rgba(255,255,255,.55)">${dots}</svg>${nodes(sky0, 0)}</div></div>` +
-      [4, 3, 2, 1, 0].map(w => `<div class="land" data-w="${w}"><div class="strip"><div class="pic" style="background-image:url(${ART['world' + w]})"></div><div class="fog"><div class="pic grey" style="background-image:url(${ART['world' + w]})"></div></div>${nodes(w * 10, w)}</div></div><div class="foot" data-f="${w}"><div class="strip" style="background-image:url(${ART['world' + w]})"></div><div class="ribbon" data-r="${w}"></div></div>`).join('') + '<div id="mapPip"></div>';
+      [4, 3, 2, 1, 0].map(w => `<div class="land" data-w="${w}"><div class="strip"><div class="pic w${w}"></div><div class="fog"><div class="pic grey w${w}"></div></div>${nodes(w * 10, w)}</div></div><div class="foot" data-f="${w}"><div class="strip w${w}"></div><div class="ribbon" data-r="${w}"></div></div>`).join('') + '<div id="mapPip"></div>';
     this.pip = new Pip($('#mapPip')); this.at = 0; this.refresh();
   },
   node(n, w, v, open) {
@@ -37,8 +37,9 @@ const MapView = {
     $('#mapStars').textContent = Object.values(Save.stars).reduce((a, b) => a + b, 0); const n = Save.open(); $('#mapPlay span').textContent = n === 1 ? 'Start' : 'Level ' + n;
     $('#mapKit').innerHTML = Flow.toolsOn() ? ['hammer', 'swap', 'orb'].map(k => `<img src="${ART[TOOLS[k].art]}" alt="${TOOLS[k].name}"><b>${Save.tools[k]}</b>`).join('') : '';
   },
-  stand(n, move) {                      // on top of the level, or beside it when the next land's sign is right above
-    const p = this.spot(n), el = $('#mapPip'), W = $('#app').clientWidth, side = n % 10 ? 0 : (p.x > W / 2 ? 1 : -1) * (W > 720 ? 1.26 : 1);
+  stand(n, move) {                      // on top of the level, or beside it when the next level or the next land's sign is right above
+    const p = this.spot(n), el = $('#mapPip'), W = $('#app').clientWidth, big = W > 720 ? 1.26 : 1, up = n % 10 ? this.spot(n + 1).x - p.x : 0; let side = 0;
+    if (Math.abs(up) < 80 * big) { side = (up ? up < 0 : p.x > W / 2) ? big : -big; if (Math.abs(p.x + side * 72 - W / 2) > W / 2 - 46 * big) side = -side; }
     el.style.transition = move ? '' : 'none'; el.style.left = p.x + side * 72 + 'px'; el.style.top = p.y + Math.abs(side) * 52 + 'px'; this.at = n; if (move) this.pip.hop(); },
   scrollTo(n, smooth) { const y = this.spot(n).y - $('#app').clientHeight * .56; this.el.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); },
   enter(from) {                         // from: the level that was the newest one before this visit

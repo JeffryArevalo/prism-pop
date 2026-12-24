@@ -32,7 +32,7 @@ const Flow = {
   boot() {
     Save.read(); $('#logo').src = ART.logo; $('#titleSet').innerHTML = ICON.gear; $('#titleSet').onclick = () => this.settings(); $('#playBtn').onclick = () => { Sound.play('click'); this.toMap(); };
     this.titlePip = new Pip($('#titlePip'), 1); $('.drift').innerHTML = Array.from({ length: 11 }, (_, k) => `<img src="${ART['gem' + k % 6]}" alt="" style="left:${(k * 37 + 4) % 96}%;width:${34 + (k * 13) % 34}px;--r:${k % 2 ? 300 : -260}deg;animation-duration:${13 + (k * 5) % 11}s;animation-delay:${-k * 2.3}s">`).join('');
-    Ui.backdrop(0); Hud.init(); Board.init(); MapView.init(); document.title = 'Prism Pop'; Ui.show('title'); Sound.music('map');
+    Ui.lands(); Ui.backdrop(0); Hud.init(); Board.init(); MapView.init(); document.title = 'Prism Pop'; Ui.show('title'); Sound.music('map');
     document.addEventListener('pointermove', e => { const a = $('#app').dataset.screen; if (a === 'title' || a === 'map') for (const p of Pip.all) if (p.el.isConnected && p !== Hud.pip) { const b = p.el.getBoundingClientRect(); p.look((e.clientX - b.left - b.width / 2) / 160, (e.clientY - b.top - b.height * .3) / 160); } });
   },
   async toMap(from) {
@@ -52,13 +52,13 @@ const Flow = {
   async level(n, def = levelDef(n)) {
     const run = ++this.run, w = this.world(n); this.n = n; this.def = def; this.lesson = 0; this.skip = false;
     const game = this.game = new Game(def, def.seed && !Save.stars[n] ? def.seed : 1 + Math.floor(Math.random() * 1e6)), f = Save.fails[n] || 0; game.assist = Math.min(.24, Math.max(0, f - 1) * .06);
-    await Ui.wipe(() => { clearClock(); clock.paused = false; Sound.hush(false); Sound.tension(false); Ui.coachOff(); Ui.backdrop(w); Ui.show('game'); Hud.load(game, def); Board.locked = true; Board.load(game); Hud.measure(); Sound.music('w' + w); });
+    await Ui.wipe(async () => { clearClock(); clock.paused = false; Sound.hush(false); Sound.tension(false); Ui.coachOff(); Ui.backdrop(w); Ui.show('game'); Hud.load(game, def); Board.locked = true; await Stage.choose(); Ui.ready(); Board.load(game); Hud.measure(); Sound.music('w' + w); });
     if (run !== this.run) return; Ui.banner(n, game.goals); at(420, () => { if (run === this.run) Hud.pip.pose(1, 1200); }); await wait(650); await Board.dropIn(); await wait(260); if (run !== this.run) return;
     Board.locked = false; this.next();
   },
 
   /* ---------- turns ---------- */
-  touched() { this.idle = 0; Board.hint = null; },
+  touched() { this.idle = 0; Board.hint = null; this.list = null; },
   tapAnywhere() { if (this.skip) { clock.scale = 4; return true; } return false; },
   async swap(i, j) {
     const g = this.game; if (!Board.ready()) return; this.touched();
@@ -81,7 +81,7 @@ const Flow = {
   },
   next() {
     const q = Board.queued; Board.queued = null; if (q && this.game.isMove(...q) && !Board.allow) { this.swap(...q); return; }
-    this.idle = 0; this.teach();
+    this.idle = 0; this.list = null; this.teach();
   },
 
   /* ---------- lessons ---------- */
@@ -113,7 +113,7 @@ const Flow = {
     Save.tools[k]--; Save.write(); this.dropTool(); if (k === 'hammer') await this.hammerFx(i); await this.turn(steps);
   },
   hammerFx(i) {
-    Board.busy = true; const [x, y] = Board.xy(i), [tx, ty] = Board.toTop(x, y), im = IMG.hammer; Board.top.effect(360, (g, k, u) => { const s = u * 2.3, r = k < .55 ? lerp(.2, .85, ease.out(k / .55)) : lerp(.85, -.75, ease.in(clamp((k - .55) / .25, 0, 1))); g.globalAlpha = k > .88 ? (1 - k) / .12 : 1; g.translate((tx + .55) * u, (ty + .35) * u); g.rotate(r); g.drawImage(im, -s * .5, -s * .78, s, s); }); return wait(285);
+    Board.busy = true; const [x, y] = Board.mid(i); Board.top.effect(380, k => { const r = k < .5 ? lerp(.2, .9, ease.out(k / .5)) : lerp(.9, -.75, ease.in(clamp((k - .5) / .25, 0, 1))), s = .7 + .3 * ease.out(Math.min(1, k * 4)); L.pic('hammer', x + .55 + .644 * s * Math.sin(r), y + .35 - .644 * s * Math.cos(r), s, s, r, k > .88 ? (1 - k) / .12 : Math.min(1, k * 9)); }); return wait(285);
   },
 
   /* ---------- the end of a level ---------- */
@@ -175,15 +175,21 @@ const Flow = {
 
   /* ---------- the heartbeat ---------- */
   frame(real) {
-    const dt = stepClock(real); if ($('#app').dataset.screen !== 'game' || !Board.game || clock.paused) return; Board.draw(dt); Hud.frame(dt);
-    if (Board.ready() && !Board.busy && !Board.tool && !$('#coach').firstChild && !$('#panels').classList.contains('on')) { this.idle += real; if (this.idle > 7000) { this.idle = 4200; if (!Board.hint) { const l = this.game.listMoves(); for (let k = l.length - 1; k > 0; k--) { const m = Math.floor(rnd(k + 1)); [l[k], l[m]] = [l[m], l[k]]; } Board.hint = this.bestOf(l.slice(0, 7)); } Board.nudge(); } }
+    Sound.pump(); const dt = stepClock(real); if ($('#app').dataset.screen !== 'game' || !Board.game || clock.paused) return; Board.draw(dt); Hud.frame(dt);
+    if (Board.ready() && !Board.busy && !Board.tool && !$('#coach').firstChild && !$('#panels').classList.contains('on')) {
+      this.idle += real; if (this.idle > 1500 && !Board.hint) this.think(); if (this.idle > 7000 && Board.hint) { this.idle = 4200; Board.nudge(); }
+    }
+  },
+  think() {                             // looks for a good move to show, one per frame, so nobody notices
+    if (!this.list) { const l = this.game.listMoves(); for (let k = l.length - 1; k > 0; k--) { const n = Math.floor(rnd(k + 1)); [l[k], l[n]] = [l[n], l[k]]; } this.list = l.slice(0, 7); this.top = -1e9; return; }
+    const m = this.list.pop(); if (!m) { Board.hint = this.pick; return; } const v = this.game.rate(...m); if (v > this.top) { this.top = v; this.pick = m; }
   },
 };
 
 /* ---------- start ---------- */
 (async () => {
   await Promise.all([loadArt(), document.fonts ? Promise.race([document.fonts.load('700 20px Fredoka'), nap(1200)]) : 0]); Flow.boot();
-  let last = performance.now(); const loop = t => { requestAnimationFrame(loop); const d = t - last; last = t; if (d > 0 && !Flow.manual) Flow.frame(d); }; requestAnimationFrame(loop);
+  const loop = t => { requestAnimationFrame(loop); if (!Flow.manual) Stage.beat(t); }; requestAnimationFrame(loop);
   let rt; const fit = () => { clearTimeout(rt); rt = setTimeout(() => { if (Board.game) { Board.layout(); Hud.measure(); if (Flow.lesson !== undefined && $('#coach').firstChild && !Board.tool) Flow.teach(); } if ($('#app').dataset.screen === 'map') { MapView.refresh(); MapView.stand(MapView.at || Save.open()); } }, 90); };
   addEventListener('resize', fit); addEventListener('orientationchange', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('#app'));
   addEventListener('keydown', e => { Ui.keys = true; Flow.key(e); }); addEventListener('pointerdown', () => { Ui.keys = false; }, true); document.addEventListener('visibilitychange', () => { if (document.hidden && Board.game && Flow.game?.status === 'play' && !Board.busy) Flow.pause(); });

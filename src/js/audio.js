@@ -32,7 +32,7 @@ const midi = s => { const m = s.match(/^([a-g])(#|b)?(\d)$/); return NOTE[m[1]] 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
 const Sound = {
-  ac: null, ready: false, song: null, buf: {}, inst: {}, voices: {}, live: 0, last: {}, popN: 0, tense: false,
+  ac: null, ready: false, song: null, buf: {}, inst: {}, voices: {}, live: 0, last: {}, later: [], wets: new Map(), popN: 0, tense: false,
 
   /* ---------- switching on (phones only allow sound after a touch) ---------- */
   start() {
@@ -155,12 +155,20 @@ const Sound = {
   },
 
   /* ---------- playing ---------- */
-  shot(b, { v = 1, rate = 1, when = 0, wet = 0, pan = 0, bus, len = 0 } = {}) {
-    const ac = this.ac; if (!b || !ac || this.live > 56) return; const t = Math.max(ac.currentTime, when || 0), n = ac.createBufferSource(), g = ac.createGain(); n.buffer = b; n.playbackRate.value = rate; g.gain.value = v; n.connect(g); let o = g;
+  shot(b, o = {}) {
+    const ac = this.ac, { v = 1, rate = 1, when = 0, wet = 0, pan = 0, bus, len = 0 } = o; if (!b || !ac || this.live > 56) return;
+    if (!bus && when > ac.currentTime + .10 && this.later.length < 160) { this.later.push([b, o]); return; }          // built when its time comes, see pump()
+    const t = Math.max(ac.currentTime, when || 0), n = ac.createBufferSource(), g = ac.createGain(); n.buffer = b; n.playbackRate.value = rate; g.gain.value = v; n.connect(g); let o2 = g;
     if (len) { g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + len); g.gain.setTargetAtTime(0, t + len, .045); }
-    if (pan && ac.createStereoPanner) { o = ac.createStereoPanner(); o.pan.value = clamp(pan, -.8, .8); g.connect(o); }
-    o.connect(bus || this.sfx); if (wet) { const w = ac.createGain(); w.gain.value = wet; o.connect(w); w.connect(bus === this.mus ? this.roomMIn : this.roomIn); }
-    this.live++; n.onended = () => { this.live--; n.disconnect(); g.disconnect(); }; n.start(t); if (len) n.stop(t + len + .3); return n;
+    if (pan && ac.createStereoPanner) { o2 = ac.createStereoPanner(); o2.pan.value = clamp(pan, -.8, .8); g.connect(o2); }
+    o2.connect(bus || this.sfx); if (wet) o2.connect(this.wetBus(wet, bus === this.mus));
+    this.live++; n.onended = () => { this.live--; n.disconnect(); g.disconnect(); if (o2 !== g) o2.disconnect(); }; n.start(t); if (len) n.stop(t + len + .3); return n;
+  },
+  wetBus(wet, music) {                  // one road into the room for each strength, shared by all sounds
+    const k = (music ? 'm' : 's') + wet.toFixed(2); let g = this.wets.get(k); if (!g) { g = this.ac.createGain(); g.gain.value = wet; g.connect(music ? this.roomMIn : this.roomIn); this.wets.set(k, g); } return g;
+  },
+  pump() {                              // every frame: a big moment plays dozens of notes, and building them all at once would make the picture stutter
+    if (!this.later.length || !this.ac) return; const due = this.ac.currentTime + .10; for (let i = 0; i < this.later.length;) { if (this.later[i][1].when <= due) this.shot(...this.later.splice(i, 1)[0]); else i++; }
   },
   note(inst, m, o = {}) { const i = this.inst[inst]; if (i) return this.shot(i.b, { ...o, rate: Math.pow(2, (m - i.m) / 12) }); },
   deg(d, oct = 72) {                    // step d of the current tune's five-note scale
@@ -173,6 +181,7 @@ const Sound = {
   },
   fx: {
     match({ chain = 1, n = 3 }) {
+      if (this.often('match' + chain, 50)) { this.shot(this.buf.pop, { v: .4, rate: 1.2 }); return; }          // several at once play the same notes: one is enough
       const t = this.now(), d = Math.min(chain - 1, 11), k = Math.min(n, 6), v = .62 + Math.min(.2, chain * .03); this.shot(this.buf.pop, { v: .75, rate: 1 + d * .05 });
       for (let i = 0; i < k; i++) { this.note('mar', this.deg(d + i), { v: v * (1 - i * .06), when: t + i * .042, wet: .16 }); this.note('bell', this.deg(d + i, 84), { v: .13 + chain * .012, when: t + i * .042, wet: .25 }); }
     },
@@ -249,5 +258,5 @@ if (typeof document !== 'undefined') {
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => Sound.unlock(), true);
   document.addEventListener('visibilitychange', () => (document.hidden ? Sound.sleep() : Sound.wake()));
   for (const ev of ['pageshow', 'focus']) window.addEventListener(ev, () => Sound.wake());
-  setInterval(() => Sound.tick(), 70);
+  setInterval(() => { Sound.tick(); Sound.pump(); }, 70);
 }
