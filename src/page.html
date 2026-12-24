@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prism Pop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Prism Pop: a match-3 puzzle game with 50 hand-made levels, five worlds and explosive gem combos. Plays in the browser on phone and computer.">
+<meta name="theme-color" content="#2b1470">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prism Pop">
+<link rel="icon" href="{{ICON}}">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prism Pop">
+<meta property="og:description" content="Match gems, set off big combos and bring the color back to five lands.">
+<meta property="og:url" content="https://jeffryarevalo.github.io/prism-pop/">
+<meta property="og:image" content="https://jeffryarevalo.github.io/prism-pop/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>{{CSS}}</style>
+</head>
+<body>
+<div id="app" data-screen="load">
+  <div id="bg"></div>
+
+  <section id="load"><div class="spin"></div></section>
+
+  <section id="title" class="screen">
+    <div class="drift" aria-hidden="true"></div>
+    <img id="logo" alt="Prism Pop" draggable="false">
+    <div id="titlePip"></div>
+    <div class="titleFoot">
+      <button class="btn big" id="playBtn"><span>Play</span></button>
+      <p id="story">The Gloom has drained the color from five lands. Match gems with Pip to bring it back!</p>
+    </div>
+    <button class="round corner" id="titleSet" aria-label="Settings"></button>
+  </section>
+
+  <section id="map" class="screen">
+    <div id="scroll"><div id="lands"></div></div>
+    <header class="mapBar">
+      <div class="chip"><img data-art="star" alt="Stars"><b id="mapStars">0</b></div>
+      <div class="chip kit" id="mapKit"></div>
+      <button class="round" id="mapSet" aria-label="Settings"></button>
+    </header>
+    <button class="btn big" id="mapPlay"><span></span></button>
+  </section>
+
+  <section id="game" class="screen">
+    <header id="hud">
+      <div id="hudPip"></div>
+      <div class="card" id="goals" aria-label="Goals"></div>
+      <div class="card" id="moves" aria-label="Moves left"><small>Moves</small><b></b></div>
+      <div id="score"><div class="bar"><i></i></div><span class="st"></span><span class="st"></span><span class="st"></span><b>0</b></div>
+    </header>
+    <div id="boardBox"></div>
+    <footer id="tools"></footer>
+  </section>
+
+  <canvas id="board"></canvas>
+  <div id="cheer" aria-live="polite"></div>
+  <div id="coach"></div>
+  <canvas id="top"></canvas>
+  <div id="banner"></div>
+  <div id="panels"></div>
+  <div id="toast" role="status"></div>
+  <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<script>{{JS}}</script>
+</body>
+</html>
